@@ -2,26 +2,54 @@ variable "api_management_identity_provider_twitters" {
   description = <<EOT
 Map of api_management_identity_provider_twitters, attributes below
 Required:
-    - api_key
-    - api_key_key_vault_id (optional, alternative to api_key)
-    - api_key_key_vault_secret_name (optional, alternative to api_key)
+    - api_key (or both of the two fields below)
+    - api_key_key_vault_id (with api_key_key_vault_secret_name, reads api_key from Key Vault instead)
+    - api_key_key_vault_secret_name (with api_key_key_vault_id, reads api_key from Key Vault instead)
     - api_management_name
-    - api_secret_key
-    - api_secret_key_key_vault_id (optional, alternative to api_secret_key)
-    - api_secret_key_key_vault_secret_name (optional, alternative to api_secret_key)
+    - api_secret_key (or both of the two fields below)
+    - api_secret_key_key_vault_id (with api_secret_key_key_vault_secret_name, reads api_secret_key from Key Vault instead)
+    - api_secret_key_key_vault_secret_name (with api_secret_key_key_vault_id, reads api_secret_key from Key Vault instead)
     - resource_group_name
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
-    api_key                              = string
+    api_key                              = optional(string)
     api_key_key_vault_id                 = optional(string)
     api_key_key_vault_secret_name        = optional(string)
     api_management_name                  = string
-    api_secret_key                       = string
+    api_secret_key                       = optional(string)
     api_secret_key_key_vault_id          = optional(string)
     api_secret_key_key_vault_secret_name = optional(string)
     resource_group_name                  = string
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.api_management_identity_provider_twitters : (
+        v.api_key != null || (v.api_key_key_vault_id != null && v.api_key_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set api_key, or both api_key_key_vault_id and api_key_key_vault_secret_name"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.api_management_identity_provider_twitters : (
+        v.api_secret_key != null || (v.api_secret_key_key_vault_id != null && v.api_secret_key_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set api_secret_key, or both api_secret_key_key_vault_id and api_secret_key_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.api_management_identity_provider_twitters : (
@@ -65,7 +93,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.api_management_identity_provider_twitters : (
-        length(v.api_key) > 0
+        v.api_key == null || (length(v.api_key) > 0)
       )
     ])
     error_message = "must not be empty"
@@ -73,7 +101,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.api_management_identity_provider_twitters : (
-        length(v.api_secret_key) > 0
+        v.api_secret_key == null || (length(v.api_secret_key) > 0)
       )
     ])
     error_message = "must not be empty"
